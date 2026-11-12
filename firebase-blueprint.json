@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "Registered customer or administrator profile in SHOPNEX.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique user ID (auth UID)" },
+        "email": { "type": "string", "format": "email", "description": "User email address" },
+        "displayName": { "type": "string", "description": "User full name" },
+        "role": { "type": "string", "enum": ["buyer", "admin"], "description": "Access control role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Profile registration timestamp" }
+      },
+      "required": ["id", "email", "role"]
+    },
+    "product": {
+      "title": "Product",
+      "description": "Marketplace item available for purchase.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique product SKU identifier" },
+        "title": { "type": "string", "maxLength": 200, "description": "Product title" },
+        "description": { "type": "string", "maxLength": 4000, "description": "Detailed description" },
+        "category": { "type": "string", "enum": ["Electronics", "Fashion", "Home", "Beauty"], "description": "Department category" },
+        "price": { "type": "number", "description": "Current selling price in USD" },
+        "originalPrice": { "type": "number", "description": "MSRP or original list price" },
+        "discountPercent": { "type": "number", "description": "Discount percentage badge" },
+        "rating": { "type": "number", "description": "Average review score between 1.0 and 5.0" },
+        "reviewCount": { "type": "integer", "description": "Total verified customer reviews" },
+        "inStock": { "type": "boolean", "description": "Immediate stock availability" },
+        "inventoryCount": { "type": "integer", "description": "Units remaining in warehouse" },
+        "imageUrl": { "type": "string", "description": "Primary high-resolution product image" },
+        "featured": { "type": "boolean", "description": "Pinned to homepage spotlight" },
+        "trending": { "type": "boolean", "description": "High velocity trending item" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Date created" }
+      },
+      "required": ["id", "title", "category", "price", "inStock", "inventoryCount"]
+    },
+    "order": {
+      "title": "Order",
+      "description": "Customer purchase transaction and shipment tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique order reference code (e.g., NX-1001)" },
+        "userId": { "type": "string", "description": "Customer ID who placed the order" },
+        "customerName": { "type": "string", "description": "Recipient full name" },
+        "customerEmail": { "type": "string", "format": "email", "description": "Confirmation notification email" },
+        "subtotal": { "type": "number", "description": "Sum of item prices" },
+        "tax": { "type": "number", "description": "Calculated sales tax" },
+        "shippingFee": { "type": "number", "description": "Shipping freight cost" },
+        "total": { "type": "number", "description": "Grand total paid" },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid", "Failed"], "description": "Payment resolution state" },
+        "paymentId": { "type": "string", "description": "Razorpay transaction reference ID" },
+        "orderStatus": { "type": "string", "enum": ["Ordered", "Processing", "Shipped", "Out_For_Delivery", "Delivered", "Cancelled"], "description": "Fulfillment status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Order creation timestamp" }
+      },
+      "required": ["id", "userId", "subtotal", "total", "paymentStatus", "orderStatus"]
+    },
+    "review": {
+      "title": "Review",
+      "description": "Verified customer feedback and rating for a product.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique review ID" },
+        "productId": { "type": "string", "description": "Associated product ID" },
+        "userId": { "type": "string", "description": "Reviewer user ID" },
+        "userName": { "type": "string", "description": "Display name of reviewer" },
+        "rating": { "type": "integer", "description": "Star score 1 to 5" },
+        "title": { "type": "string", "maxLength": 150, "description": "Review headline" },
+        "comment": { "type": "string", "maxLength": 2000, "description": "Review commentary" },
+        "verifiedPurchase": { "type": "boolean", "description": "Customer actually purchased item" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp submitted" }
+      },
+      "required": ["id", "productId", "userId", "rating", "comment"]
+    },
+    "payment": {
+      "title": "Payment",
+      "description": "Razorpay payment transaction log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Payment record identifier" },
+        "orderId": { "type": "string", "description": "Associated SHOPNEX order reference" },
+        "userId": { "type": "string", "description": "Buyer user identifier" },
+        "amount": { "type": "number", "description": "Total payment amount" },
+        "currency": { "type": "string", "description": "Currency code (USD/INR)" },
+        "status": { "type": "string", "enum": ["created", "authorized", "captured", "failed"], "description": "Transaction state" },
+        "method": { "type": "string", "enum": ["card", "upi", "netbanking"], "description": "Selected payment rail" },
+        "razorpayOrderId": { "type": "string", "description": "Razorpay order ID" },
+        "razorpayPaymentId": { "type": "string", "description": "Razorpay payment receipt ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Payment timestamp" }
+      },
+      "required": ["id", "orderId", "amount", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/user" },
+      "description": "User profile data and role specifications."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/product" },
+      "description": "E-commerce catalog items and live stock counts."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/order" },
+      "description": "Customer purchase orders and shipment tracking status."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/review" },
+      "description": "Customer reviews and verified product ratings."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/payment" },
+      "description": "Payment records and Razorpay verification tokens."
+    }
+  }
+}

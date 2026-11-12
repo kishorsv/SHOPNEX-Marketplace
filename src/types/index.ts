@@ -1,0 +1,133 @@
+export type ProductCategory = 'Electronics' | 'Fashion' | 'Home' | 'Beauty';
+
+export interface ProductSpec {
+  name: string;
+  value: string;
+}
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number; // 1-5
+  title: string;
+  comment: string;
+  verifiedPurchase: boolean;
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  title: string;
+  brand: string;
+  description: string;
+  category: ProductCategory;
+  price: number;
+  originalPrice: number;
+  discountPercent: number;
+  rating: number;
+  reviewCount: number;
+  inStock: boolean;
+  inventoryCount: number;
+  imageUrl: string;
+  galleryImages: string[];
+  specs: ProductSpec[];
+  tags: string[];
+  featured?: boolean;
+  trending?: boolean;
+  badge?: string;
+  colors?: string[];
+  sizes?: string[];
+}
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+  selectedColor?: string;
+  selectedSize?: string;
+}
+
+export type OrderStatus = 'Ordered' | 'Processing' | 'Shipped' | 'Out_For_Delivery' | 'Delivered' | 'Cancelled';
+
+export interface TrackingStep {
+  status: OrderStatus;
+  label: string;
+  date?: string;
+  description: string;
+  completed: boolean;
+  current: boolean;
+}
+
+export interface ShippingAddress {
+  fullName: string;
+  phone: string;
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface OrderItem {
+  productId: string;
+  title: string;
+  price: number;
+  quantity: number;
+  imageUrl: string;
+  selectedColor?: string;
+  selectedSize?: string;
+}
+
+export interface Order {
+  id: string;
+  userId: string;
+  customerName: string;
+  customerEmail: string;
+  items: OrderItem[];
+  shippingAddress: ShippingAddress;
+  shippingMethod: 'Standard' | 'Express' | 'Priority';
+  subtotal: number;
+  tax: number;
+  shippingFee: number;
+  discount: number;
+  total: number;
+  paymentStatus: 'Pending' | 'Paid' | 'Failed';
+  paymentId: string;
+  paymentMethod: 'card' | 'upi' | 'netbanking';
+  orderStatus: OrderStatus;
+  trackingHistory: {
+    status: OrderStatus;
+    timestamp: string;
+    note: string;
+  }[];
+  createdAt: string;
+  estimatedDelivery: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  role: 'buyer' | 'admin';
+  phone?: string;
+  defaultAddress?: ShippingAddress;
+}
+
+export interface AdminMetrics {
+  totalRevenue: number;
+  totalOrders: number;
+  totalCustomers: number;
+  lowStockItemsCount: number;
+  recentOrders: Order[];
+  salesByDepartment: { category: ProductCategory; sales: number; units: number }[];
+}
+
+export interface AiChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
+  recommendedProducts?: Product[];
+  suggestedActions?: { label: string; action: string }[];
+}

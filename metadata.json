@@ -1,0 +1,6 @@
+{
+  "name": "SHOPNEX Marketplace",
+  "description": "Production-grade multi-category e-commerce marketplace with advanced catalog search, full multi-step checkout, Razorpay test payments, live order tracking, merchant admin dashboard, and Gemini AI shopping concierge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
