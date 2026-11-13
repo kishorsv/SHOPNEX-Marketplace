@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, CartItem, UserProfile } from '../types';
+import { onAuthStateChanged } from 'firebase/auth';
+import { Product, CartItem, UserProfile, ProductRatingAggregate } from '../types';
+import { auth, loginWithGoogle, logoutUser, syncUserProfileToFirestore } from '../lib/firebase';
+import { subscribeToAllAggregates } from '../lib/reviews';
 
 export interface ToastMessage {
   id: string;
@@ -12,6 +15,8 @@ interface ShopContextType {
   cart: CartItem[];
   wishlist: string[];
   user: UserProfile | null;
+  isAuthenticated: boolean;
+  isAuthLoading: boolean;
   isAdminMode: boolean;
   searchQuery: string;
   selectedCategory: string;
@@ -24,8 +29,17 @@ interface ShopContextType {
   isProfileOpen: boolean;
   isProductDetailOpen: boolean;
   toasts: ToastMessage[];
+  ratingAggregates: Record<string, ProductRatingAggregate>;
 
-  // Actions
+  // Auth Actions
+  signIn: () => Promise<UserProfile | null>;
+  signOut: () => Promise<void>;
+
+  // Rating Aggregates
+  updateProductAggregate: (productId: string, aggregate: ProductRatingAggregate) => void;
+  getProductRating: (product: Product) => { rating: number; reviewCount: number };
+
+  // Store Actions
   setSearchQuery: (q: string) => void;
   setSelectedCategory: (cat: string) => void;
   setIsAdminMode: (admin: boolean) => void;
@@ -63,23 +77,6 @@ interface ShopContextType {
 
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
-const DEMO_USER: UserProfile = {
-  id: 'usr-demo-1',
-  email: 'kishukishorsv123@gmail.com',
-  displayName: 'Kishu Sharma',
-  role: 'admin',
-  phone: '+1 (555) 349-2810',
-  defaultAddress: {
-    fullName: 'Kishu Sharma',
-    phone: '+1 (555) 349-2810',
-    street: '742 Evergreen Terrace, Suite 400',
-    city: 'San Francisco',
-    state: 'CA',
-    postalCode: '94107',
-    country: 'United States'
-  }
-};
-
 export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
@@ -99,11 +96,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  const [user, setUser] = useState<UserProfile | null>(DEMO_USER);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
   const [activeView, setActiveView] = useState<'store' | 'admin'>('store');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [ratingAggregates, setRatingAggregates] = useState<Record<string, ProductRatingAggregate>>({});
 
   // Modal / Drawer states
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
@@ -114,6 +113,45 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isProductDetailOpen, setIsProductDetailOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Subscribe to Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async firebaseUser => {
+      if (firebaseUser) {
+        let role: 'buyer' | 'admin' =
+          firebaseUser.email === 'kishukishorsv123@gmail.com' && firebaseUser.emailVerified
+            ? 'admin'
+            : 'buyer';
+        try {
+          role = await syncUserProfileToFirestore(firebaseUser);
+        } catch (err) {
+          console.error('Failed to sync user profile:', err);
+        }
+
+        setUser({
+          id: firebaseUser.uid,
+          email: firebaseUser.email || '',
+          displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Shopper',
+          role,
+          photoURL: firebaseUser.photoURL || undefined,
+          emailVerified: firebaseUser.emailVerified,
+        });
+      } else {
+        setUser(null);
+      }
+      setIsAuthLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Subscribe to real-time product rating aggregates in Firestore
+  useEffect(() => {
+    const unsubscribe = subscribeToAllAggregates(aggregatesMap => {
+      setRatingAggregates(prev => ({ ...prev, ...aggregatesMap }));
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     try {
@@ -141,6 +179,57 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const removeToast = (id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
+  };
+
+  const signIn = async (): Promise<UserProfile | null> => {
+    try {
+      const firebaseUser = await loginWithGoogle();
+      const role = await syncUserProfileToFirestore(firebaseUser);
+      const profile: UserProfile = {
+        id: firebaseUser.uid,
+        email: firebaseUser.email || '',
+        displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Shopper',
+        role,
+        photoURL: firebaseUser.photoURL || undefined,
+        emailVerified: firebaseUser.emailVerified,
+      };
+      setUser(profile);
+      addToast('Signed In', `Welcome back, ${profile.displayName}!`, 'success');
+      return profile;
+    } catch (err: any) {
+      if (err?.code !== 'auth/popup-closed-by-user') {
+        addToast('Sign In Failed', err?.message || 'Unable to complete Google Sign-In.', 'error');
+      }
+      return null;
+    }
+  };
+
+  const signOut = async () => {
+    try {
+      await logoutUser();
+      setUser(null);
+      if (activeView === 'admin') {
+        setActiveView('store');
+      }
+      addToast('Signed Out', 'You have been signed out of your account.', 'info');
+    } catch (err: any) {
+      addToast('Sign Out Error', err?.message || 'Could not sign out.', 'error');
+    }
+  };
+
+  const updateProductAggregate = (productId: string, aggregate: ProductRatingAggregate) => {
+    setRatingAggregates(prev => ({
+      ...prev,
+      [productId]: aggregate,
+    }));
+  };
+
+  const getProductRating = (product: Product) => {
+    const live = ratingAggregates[product.id];
+    if (live && live.reviewCount > 0) {
+      return { rating: live.averageRating, reviewCount: live.reviewCount };
+    }
+    return { rating: product.rating, reviewCount: product.reviewCount };
   };
 
   const addToCart = (product: Product, quantity = 1, options?: { color?: string; size?: string }) => {
@@ -239,6 +328,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         cart,
         wishlist,
         user,
+        isAuthenticated: Boolean(user),
+        isAuthLoading,
         isAdminMode,
         searchQuery,
         selectedCategory,
@@ -251,6 +342,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isProfileOpen,
         isProductDetailOpen,
         toasts,
+        ratingAggregates,
+
+        signIn,
+        signOut,
+        updateProductAggregate,
+        getProductRating,
 
         setSearchQuery,
         setSelectedCategory,

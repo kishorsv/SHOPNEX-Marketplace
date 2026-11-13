@@ -14,11 +14,14 @@ import {
   Truck,
   ArrowUpRight,
   TrendingUp,
-  Package
+  Package,
+  ShieldAlert,
+  LogIn,
+  LogOut
 } from 'lucide-react';
 
 export const AdminDashboard: React.FC = () => {
-  const { setActiveView, addToast } = useShop();
+  const { setActiveView, addToast, user, isAuthLoading, signIn, signOut } = useShop();
 
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -41,6 +44,8 @@ export const AdminDashboard: React.FC = () => {
   const [editingStockId, setEditingStockId] = useState<string | null>(null);
   const [tempStockValue, setTempStockValue] = useState<number>(0);
 
+  const isAdmin = Boolean(user && user.role === 'admin');
+
   const loadData = () => {
     setLoading(true);
     Promise.all([fetchAdminMetrics(), fetchProducts()])
@@ -57,8 +62,74 @@ export const AdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (isAdmin) {
+      loadData();
+    }
+  }, [isAdmin]);
+
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-xs">
+          <RefreshCw className="w-6 h-6 text-orange-500 animate-spin mx-auto mb-3" />
+          <p className="text-xs font-semibold text-slate-600">Verifying merchant credentials...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mx-auto border border-orange-200">
+            <ShieldAlert className="w-6 h-6" />
+          </div>
+
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-black text-slate-900">
+              {user ? 'Merchant Admin Access Required' : 'Admin Sign-In Required'}
+            </h2>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {user
+                ? `Signed in as ${user.email}. This management portal is restricted to verified SHOPNEX merchant administrators.`
+                : 'Sign in with an authorized SHOPNEX merchant Google account to manage inventory, orders, and analytics.'}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2.5 pt-1">
+            {!user ? (
+              <button
+                onClick={() => signIn()}
+                className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Sign in with Google</span>
+              </button>
+            ) : (
+              <button
+                onClick={async () => {
+                  await signOut();
+                  await signIn();
+                }}
+                className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Switch Google Account</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setActiveView('store')}
+              className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2.5 px-4 rounded-xl transition-colors cursor-pointer"
+            >
+              Back to Storefront
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,7 +196,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex items-center gap-2 text-xs text-orange-400 font-semibold mb-1">
               <span>SHOPNEX Management Center</span>
               <span aria-hidden="true">·</span>
-              <span className="text-slate-400">Authenticated Admin: kishukishorsv123@gmail.com</span>
+              <span className="text-slate-400">Authenticated Admin: {user?.email}</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight">Merchant & Operations Dashboard</h1>
           </div>

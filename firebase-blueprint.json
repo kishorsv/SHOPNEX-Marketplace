@@ -61,17 +61,36 @@
       "description": "Verified customer feedback and rating for a product.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "Unique review ID" },
-        "productId": { "type": "string", "description": "Associated product ID" },
-        "userId": { "type": "string", "description": "Reviewer user ID" },
-        "userName": { "type": "string", "description": "Display name of reviewer" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Unique review ID" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Associated product ID" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Reviewer user ID" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Display name of reviewer" },
+        "userPhotoUrl": { "type": "string", "maxLength": 500, "description": "Optional reviewer avatar URL" },
         "rating": { "type": "integer", "description": "Star score 1 to 5" },
         "title": { "type": "string", "maxLength": 150, "description": "Review headline" },
-        "comment": { "type": "string", "maxLength": 2000, "description": "Review commentary" },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 2000, "description": "Review commentary" },
         "verifiedPurchase": { "type": "boolean", "description": "Customer actually purchased item" },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp submitted" }
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp submitted" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp last edited" }
       },
-      "required": ["id", "productId", "userId", "rating", "comment"]
+      "required": ["id", "productId", "userId", "userName", "rating", "comment", "verifiedPurchase", "createdAt"]
+    },
+    "productAggregate": {
+      "title": "ProductAggregate",
+      "description": "Pre-computed star rating aggregates and distribution for a product.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Associated product ID" },
+        "averageRating": { "type": "number", "description": "Aggregate mean rating 0.0 to 5.0" },
+        "reviewCount": { "type": "integer", "description": "Total number of reviews" },
+        "star1": { "type": "integer", "description": "Count of 1-star reviews" },
+        "star2": { "type": "integer", "description": "Count of 2-star reviews" },
+        "star3": { "type": "integer", "description": "Count of 3-star reviews" },
+        "star4": { "type": "integer", "description": "Count of 4-star reviews" },
+        "star5": { "type": "integer", "description": "Count of 5-star reviews" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last aggregate recalculation timestamp" }
+      },
+      "required": ["productId", "averageRating", "reviewCount", "star1", "star2", "star3", "star4", "star5", "updatedAt"]
     },
     "payment": {
       "title": "Payment",
@@ -108,6 +127,10 @@
     "/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/review" },
       "description": "Customer reviews and verified product ratings."
+    },
+    "/productAggregates/{productId}": {
+      "schema": { "$ref": "#/entities/productAggregate" },
+      "description": "Aggregated rating scores and star distributions per product."
     },
     "/payments/{paymentId}": {
       "schema": { "$ref": "#/entities/payment" },

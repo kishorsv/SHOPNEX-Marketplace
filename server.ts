@@ -360,6 +360,20 @@ app.put('/api/orders/:id/status', (req: Request, res: Response) => {
 // Customer Reviews
 // ==========================================
 
+function recalculateServerProductAggregate(productId: string) {
+  const prod = products.find(p => p.id === productId);
+  if (!prod) return;
+  const prodRevs = reviews.filter(r => r.productId === productId);
+  if (prodRevs.length === 0) {
+    prod.rating = 0;
+    prod.reviewCount = 0;
+  } else {
+    const avg = prodRevs.reduce((acc, r) => acc + r.rating, 0) / prodRevs.length;
+    prod.rating = parseFloat(avg.toFixed(1));
+    prod.reviewCount = prodRevs.length;
+  }
+}
+
 // GET /api/reviews/:productId
 app.get('/api/reviews/:productId', (req: Request, res: Response) => {
   const prodReviews = reviews.filter(r => r.productId === req.params.productId);
@@ -369,38 +383,67 @@ app.get('/api/reviews/:productId', (req: Request, res: Response) => {
 // POST /api/reviews
 app.post('/api/reviews', (req: Request, res: Response) => {
   try {
-    const { productId, rating, title, comment, userName } = req.body;
+    const { id, productId, rating, title, comment, userName, userId, userPhotoUrl, createdAt } = req.body;
     if (!productId || !rating || !comment) {
       return res.status(400).json({ success: false, message: 'Required review fields missing' });
     }
 
+    const reviewId = id || `rev-${Date.now()}`;
+    const existingIndex = reviews.findIndex(r => r.id === reviewId);
+
     const newReview: ProductReview = {
-      id: `rev-${Date.now()}`,
+      id: reviewId,
       productId,
-      userId: req.body.userId || 'usr-verified',
+      userId: userId || 'usr-verified',
       userName: userName || 'Verified Shopper',
-      rating: Number(rating),
-      title: title || 'Verified Experience',
+      userPhotoUrl: userPhotoUrl || undefined,
+      rating: Math.min(5, Math.max(1, Number(rating))),
+      title: title || '',
       comment,
       verifiedPurchase: true,
-      createdAt: new Date().toISOString()
+      createdAt: createdAt || new Date().toISOString()
     };
 
-    reviews.unshift(newReview);
-
-    // Update product rating and review count
-    const prod = products.find(p => p.id === productId);
-    if (prod) {
-      const prodRevs = reviews.filter(r => r.productId === productId);
-      const avg = prodRevs.reduce((acc, r) => acc + r.rating, 0) / prodRevs.length;
-      prod.rating = parseFloat(avg.toFixed(1));
-      prod.reviewCount = prodRevs.length;
+    if (existingIndex > -1) {
+      reviews[existingIndex] = newReview;
+    } else {
+      reviews.unshift(newReview);
     }
 
+    recalculateServerProductAggregate(productId);
     res.status(201).json({ success: true, data: newReview });
   } catch (error) {
     res.status(500).json({ success: false, error: String(error) });
   }
+});
+
+// PUT /api/reviews/:id
+app.put('/api/reviews/:id', (req: Request, res: Response) => {
+  const index = reviews.findIndex(r => r.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ success: false, message: 'Review not found' });
+  }
+  const { rating, title, comment } = req.body;
+  reviews[index] = {
+    ...reviews[index],
+    rating: rating !== undefined ? Math.min(5, Math.max(1, Number(rating))) : reviews[index].rating,
+    title: title !== undefined ? title : reviews[index].title,
+    comment: comment !== undefined ? comment : reviews[index].comment,
+    updatedAt: new Date().toISOString()
+  };
+  recalculateServerProductAggregate(reviews[index].productId);
+  res.json({ success: true, data: reviews[index] });
+});
+
+// DELETE /api/reviews/:id
+app.delete('/api/reviews/:id', (req: Request, res: Response) => {
+  const index = reviews.findIndex(r => r.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ success: false, message: 'Review not found' });
+  }
+  const [removed] = reviews.splice(index, 1);
+  recalculateServerProductAggregate(removed.productId);
+  res.json({ success: true, data: removed });
 });
 
 // ==========================================

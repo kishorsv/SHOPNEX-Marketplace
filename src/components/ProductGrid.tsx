@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Product } from '../types';
 import { ProductCard } from './ProductCard';
 import { fetchProducts } from '../lib/api';
@@ -6,7 +6,7 @@ import { useShop } from '../context/ShopContext';
 import { SlidersHorizontal, RotateCcw, Search, Star, Check } from 'lucide-react';
 
 export const ProductGrid: React.FC = () => {
-  const { selectedCategory, setSelectedCategory, searchQuery, setSearchQuery } = useShop();
+  const { selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, getProductRating } = useShop();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,13 +20,12 @@ export const ProductGrid: React.FC = () => {
     let isSubscribed = true;
     setLoading(true);
 
-    const apiSort = sortBy === 'recommended' ? undefined : sortBy;
+    const apiSort = sortBy === 'recommended' || sortBy === 'rating' ? undefined : sortBy;
 
     fetchProducts({
       category: selectedCategory,
       search: searchQuery,
       maxPrice,
-      rating: minRating > 0 ? minRating : undefined,
       sort: apiSort,
       inStock: inStockOnly
     })
@@ -44,7 +43,18 @@ export const ProductGrid: React.FC = () => {
     return () => {
       isSubscribed = false;
     };
-  }, [selectedCategory, searchQuery, maxPrice, minRating, inStockOnly, sortBy]);
+  }, [selectedCategory, searchQuery, maxPrice, inStockOnly, sortBy]);
+
+  const displayedProducts = useMemo(() => {
+    let list = products;
+    if (minRating > 0) {
+      list = list.filter(p => getProductRating(p).rating >= minRating);
+    }
+    if (sortBy === 'rating') {
+      list = [...list].sort((a, b) => getProductRating(b).rating - getProductRating(a).rating);
+    }
+    return list;
+  }, [products, minRating, sortBy, getProductRating]);
 
   const handleResetFilters = () => {
     setSelectedCategory('All');
@@ -104,7 +114,7 @@ export const ProductGrid: React.FC = () => {
           </div>
 
           <span className="text-xs font-semibold text-slate-500 tabular-nums bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200">
-            {products.length} {products.length === 1 ? 'Item' : 'Items'}
+            {displayedProducts.length} {displayedProducts.length === 1 ? 'Item' : 'Items'}
           </span>
         </div>
       </div>
@@ -239,9 +249,9 @@ export const ProductGrid: React.FC = () => {
                 </div>
               ))}
             </div>
-          ) : products.length > 0 ? (
+          ) : displayedProducts.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-              {products.map(product => (
+              {displayedProducts.map(product => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>

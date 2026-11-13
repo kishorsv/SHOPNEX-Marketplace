@@ -10,11 +10,28 @@ export interface ProductReview {
   productId: string;
   userId: string;
   userName: string;
+  userPhotoUrl?: string;
   rating: number; // 1-5
   title: string;
   comment: string;
   verifiedPurchase: boolean;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export interface RatingDistribution {
+  5: number;
+  4: number;
+  3: number;
+  2: number;
+  1: number;
+}
+
+export interface ProductRatingAggregate {
+  productId: string;
+  averageRating: number;
+  reviewCount: number;
+  distribution: RatingDistribution;
 }
 
 export interface Product {
@@ -110,6 +127,8 @@ export interface UserProfile {
   email: string;
   displayName: string;
   role: 'buyer' | 'admin';
+  photoURL?: string;
+  emailVerified?: boolean;
   phone?: string;
   defaultAddress?: ShippingAddress;
 }

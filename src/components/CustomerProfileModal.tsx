@@ -2,11 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useShop } from '../context/ShopContext';
 import { Order, Product } from '../types';
 import { fetchOrders, fetchProducts } from '../lib/api';
-import { X, User, MapPin, Package, Heart, ShieldCheck, ArrowRight, Truck } from 'lucide-react';
+import { X, User, MapPin, Package, Heart, ShieldCheck, ArrowRight, Truck, LogIn, LogOut } from 'lucide-react';
 
 export const CustomerProfileModal: React.FC = () => {
   const {
     user,
+    isAuthenticated,
+    signIn,
+    signOut,
     isProfileOpen,
     closeProfile,
     openTracking,
@@ -36,27 +39,63 @@ export const CustomerProfileModal: React.FC = () => {
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-slate-900 text-orange-400 font-bold flex items-center justify-center border border-slate-800">
-              <User className="w-5 h-5" />
-            </div>
+            {user?.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt={user.displayName}
+                referrerPolicy="no-referrer"
+                className="w-10 h-10 rounded-full object-cover border border-slate-300"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-slate-900 text-orange-400 font-bold flex items-center justify-center border border-slate-800">
+                <User className="w-5 h-5" />
+              </div>
+            )}
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">{user?.displayName}</h2>
+              <h2 className="text-base font-extrabold text-slate-900">
+                {isAuthenticated && user ? user.displayName : 'Guest Account'}
+              </h2>
               <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span>{user?.email}</span>
-                <span aria-hidden="true">·</span>
-                <span className="text-emerald-600 font-bold flex items-center gap-0.5">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Verified Customer & Admin</span>
-                </span>
+                {isAuthenticated && user ? (
+                  <>
+                    <span>{user.email}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-emerald-600 font-bold flex items-center gap-0.5">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{user.role === 'admin' ? 'Verified Merchant Admin' : 'Verified Google Member'}</span>
+                    </span>
+                  </>
+                ) : (
+                  <span>Sign in with Google to manage orders, reviews, and saved addresses</span>
+                )}
               </div>
             </div>
           </div>
-          <button
-            onClick={closeProfile}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <button
+                onClick={() => signOut()}
+                className="text-xs font-semibold text-slate-600 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-slate-200/70 flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => signIn()}
+                className="text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+              </button>
+            )}
+            <button
+              onClick={closeProfile}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Tab Navigation */}
@@ -204,24 +243,47 @@ export const CustomerProfileModal: React.FC = () => {
           {/* ADDRESSES TAB */}
           {activeTab === 'addresses' && (
             <div className="space-y-4">
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-slate-900 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-orange-500" />
-                    <span>Default Shipping Address</span>
-                  </span>
-                  <span className="text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-bold">
-                    Primary
-                  </span>
+              {!isAuthenticated || !user ? (
+                <div className="py-10 text-center space-y-3 bg-slate-50 rounded-xl border border-slate-200 p-6">
+                  <p className="text-xs text-slate-600">Sign in with Google to view or save shipping addresses.</p>
+                  <button
+                    onClick={() => signIn()}
+                    className="inline-flex items-center gap-1.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>Sign in with Google</span>
+                  </button>
                 </div>
-                <p className="font-bold text-slate-800 text-sm">{user?.defaultAddress?.fullName}</p>
-                <p className="text-slate-600">{user?.defaultAddress?.street}</p>
-                <p className="text-slate-600">
-                  {user?.defaultAddress?.city}, {user?.defaultAddress?.state} {user?.defaultAddress?.postalCode}
-                </p>
-                <p className="text-slate-600">{user?.defaultAddress?.country}</p>
-                <p className="text-slate-500 mt-2">Phone: {user?.defaultAddress?.phone}</p>
-              </div>
+              ) : user.defaultAddress ? (
+                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-orange-500" />
+                      <span>Default Shipping Address</span>
+                    </span>
+                    <span className="text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-bold">
+                      Primary
+                    </span>
+                  </div>
+                  <p className="font-bold text-slate-800 text-sm">{user.defaultAddress.fullName}</p>
+                  <p className="text-slate-600">{user.defaultAddress.street}</p>
+                  <p className="text-slate-600">
+                    {user.defaultAddress.city}, {user.defaultAddress.state} {user.defaultAddress.postalCode}
+                  </p>
+                  <p className="text-slate-600">{user.defaultAddress.country}</p>
+                  <p className="text-slate-500 mt-2">Phone: {user.defaultAddress.phone}</p>
+                </div>
+              ) : (
+                <div className="p-5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-slate-900 mb-1">
+                    <MapPin className="w-4 h-4 text-orange-500" />
+                    <span>No Saved Address Yet</span>
+                  </div>
+                  <p className="text-slate-600">
+                    Your shipping details entered during express checkout will appear here for faster future orders.
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>

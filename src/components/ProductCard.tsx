@@ -8,11 +8,12 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { openProductDetail, addToCart, isInWishlist, toggleWishlist } = useShop();
+  const { openProductDetail, addToCart, isInWishlist, toggleWishlist, getProductRating } = useShop();
   const [imageLoaded, setImageLoaded] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
   const isFavorited = isInWishlist(product.id);
+  const { rating, reviewCount } = getProductRating(product);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -87,8 +88,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             <div className="flex items-center text-amber-500">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
             </div>
-            <span className="text-xs font-bold text-slate-800 tabular-nums">{product.rating.toFixed(1)}</span>
-            <span className="text-[11px] text-slate-500">({product.reviewCount})</span>
+            <span className="text-xs font-bold text-slate-800 tabular-nums">{rating.toFixed(1)}</span>
+            <span className="text-[11px] text-slate-500 tabular-nums">({reviewCount})</span>
           </div>
         </div>
 

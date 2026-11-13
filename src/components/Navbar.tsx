@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { useShop } from '../context/ShopContext';
-import { Search, ShoppingBag, Heart, User, ShieldCheck, Truck, ChevronDown } from 'lucide-react';
+import { Search, ShoppingBag, Heart, User, ShieldCheck, Truck, ChevronDown, LogIn, LogOut } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const {
     cartCount,
     wishlist,
     user,
+    isAuthenticated,
+    isAuthLoading,
+    signIn,
+    signOut,
     activeView,
     setActiveView,
     searchQuery,
@@ -139,12 +143,12 @@ export const Navbar: React.FC = () => {
         </form>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-3 sm:gap-6 shrink-0">
+        <div className="flex items-center gap-3 sm:gap-5 shrink-0">
           {/* Wishlist */}
           <button
             onClick={() => {
               setActiveView('store');
-              // Highlight wishlist items
+              openProfile();
             }}
             className="hidden sm:flex items-center gap-1.5 text-slate-300 hover:text-white text-xs font-medium p-1 transition-colors cursor-pointer relative"
             title="Wishlist"
@@ -152,7 +156,7 @@ export const Navbar: React.FC = () => {
             <div className="relative">
               <Heart className="w-5 h-5 text-slate-300 hover:text-orange-400 transition-colors" />
               {wishlist.length > 0 && (
-                <span className="absolute -top-1.5 -right-2 bg-rose-500 text-white text-[10px] font-bold px-1 rounded-full min-w-[16px] text-center">
+                <span className="absolute -top-1.5 -right-2 bg-rose-500 text-white text-[10px] font-bold px-1 rounded-full min-w-[16px] text-center tabular-nums">
                   {wishlist.length}
                 </span>
               )}
@@ -160,65 +164,103 @@ export const Navbar: React.FC = () => {
             <span className="hidden xl:inline">Wishlist</span>
           </button>
 
-          {/* User Account Menu */}
-          <div className="relative">
-            <button
-              onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-              className="flex items-center gap-1.5 text-slate-200 hover:text-white text-xs font-medium p-1.5 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-orange-400 font-semibold border border-slate-600">
-                <User className="w-4 h-4" />
-              </div>
-              <div className="hidden md:flex flex-col text-left">
-                <span className="text-[10px] text-slate-400 leading-none">Hello, {user?.displayName.split(' ')[0] || 'Sign In'}</span>
-                <span className="font-semibold text-xs leading-tight flex items-center gap-0.5">
-                  Account <ChevronDown className="w-3 h-3 text-slate-400" />
-                </span>
-              </div>
-            </button>
-
-            {isUserMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="p-2 border-b border-slate-800 mb-2">
-                  <p className="text-xs font-semibold text-white">{user?.displayName}</p>
-                  <p className="text-[11px] text-slate-400 truncate">{user?.email}</p>
-                  <span className="inline-block mt-1 text-[10px] font-medium text-orange-400 bg-orange-950/60 border border-orange-800/60 px-2 py-0.5 rounded">
-                    Admin & Verified Buyer
+          {/* User Account / Auth Control */}
+          {isAuthLoading ? (
+            <div className="w-24 h-8 rounded-lg bg-slate-800 animate-pulse" />
+          ) : !isAuthenticated || !user ? (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => signIn()}
+                className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5 text-orange-400" />
+                <span>Sign In</span>
+              </button>
+            </div>
+          ) : (
+            <div className="relative">
+              <button
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="flex items-center gap-2 text-slate-200 hover:text-white text-xs font-medium p-1.5 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName}
+                    referrerPolicy="no-referrer"
+                    className="w-7 h-7 rounded-full object-cover border border-slate-600"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-orange-400 font-semibold border border-slate-600">
+                    <User className="w-4 h-4" />
+                  </div>
+                )}
+                <div className="hidden md:flex flex-col text-left">
+                  <span className="text-[10px] text-slate-400 leading-none">
+                    Hello, {user.displayName.split(' ')[0]}
+                  </span>
+                  <span className="font-semibold text-xs leading-tight flex items-center gap-0.5">
+                    Account <ChevronDown className="w-3 h-3 text-slate-400" />
                   </span>
                 </div>
+              </button>
 
-                <div className="flex flex-col gap-1 text-xs">
-                  <button
-                    onClick={() => {
-                      openProfile();
-                      setIsUserMenuOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    Your Profile & Addresses
-                  </button>
-                  <button
-                    onClick={() => {
-                      openTracking('NX-8492');
-                      setIsUserMenuOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    Order History & Live Tracking
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveView('admin');
-                      setIsUserMenuOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-orange-400 hover:bg-orange-950/40 font-medium transition-colors cursor-pointer"
-                  >
-                    Merchant Admin Dashboard
-                  </button>
+              {isUserMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="p-2 border-b border-slate-800 mb-2">
+                    <p className="text-xs font-semibold text-white truncate">{user.displayName}</p>
+                    <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                    <p className="mt-1 text-[10px] font-medium text-orange-400">
+                      {user.role === 'admin' ? 'Verified Merchant Admin' : 'Verified Shopper'}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-1 text-xs">
+                    <button
+                      onClick={() => {
+                        openProfile();
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                      Your Profile & Addresses
+                    </button>
+                    <button
+                      onClick={() => {
+                        openTracking('NX-8492');
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                      Order History & Live Tracking
+                    </button>
+                    {user.role === 'admin' && (
+                      <button
+                        onClick={() => {
+                          setActiveView('admin');
+                          setIsUserMenuOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-orange-400 hover:bg-orange-950/40 font-medium transition-colors cursor-pointer"
+                      >
+                        Merchant Admin Dashboard
+                      </button>
+                    )}
+                    <div className="my-1 border-t border-slate-800" />
+                    <button
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        signOut();
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-rose-400 hover:bg-rose-950/40 font-medium transition-colors cursor-pointer flex items-center gap-2"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Shopping Bag / Cart */}
           <button
