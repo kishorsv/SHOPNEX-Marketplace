@@ -49,6 +49,7 @@ export const ProductDetailModal: React.FC = () => {
     isAuthenticated,
     signIn,
     updateProductAggregate,
+    addToRecentlyViewed,
   } = useShop();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -101,6 +102,7 @@ export const ProductDetailModal: React.FC = () => {
           setSelectedImage(data.imageUrl);
           setSelectedColor(data.colors?.[0] || '');
           setSelectedSize(data.sizes?.[0] || '');
+          addToRecentlyViewed(data);
         }
         setLoading(false);
       })

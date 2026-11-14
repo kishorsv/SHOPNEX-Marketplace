@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useShop } from '../context/ShopContext';
-import { Search, ShoppingBag, Heart, User, ShieldCheck, Truck, ChevronDown, LogIn, LogOut } from 'lucide-react';
+import { Search, ShoppingBag, Heart, User, ShieldCheck, Truck, ChevronDown, LogIn, LogOut, Store } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const {
@@ -57,6 +57,14 @@ export const Navbar: React.FC = () => {
           </button>
           <span className="text-slate-500">·</span>
           <span className="text-slate-400">Razorpay Verified Test Mode</span>
+          <span className="text-slate-500">·</span>
+          <button
+            onClick={() => setActiveView(activeView === 'seller' ? 'store' : 'seller')}
+            className="flex items-center gap-1 text-orange-400 hover:text-orange-300 font-medium cursor-pointer"
+          >
+            <Store className="w-3.5 h-3.5" />
+            <span>{activeView === 'seller' ? 'Switch to Storefront' : 'Seller Portal'}</span>
+          </button>
           <span className="text-slate-500">·</span>
           <button
             onClick={() => setActiveView(activeView === 'admin' ? 'store' : 'admin')}

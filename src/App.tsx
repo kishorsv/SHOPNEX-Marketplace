@@ -11,6 +11,7 @@ import { CheckoutModal } from './components/CheckoutModal';
 import { OrderTrackingModal } from './components/OrderTrackingModal';
 import { CustomerProfileModal } from './components/CustomerProfileModal';
 import { AdminDashboard } from './components/AdminDashboard';
+import { SellerDashboard } from './components/SellerDashboard';
 import { AiConcierge } from './components/AiConcierge';
 import { ToastContainer } from './components/ToastContainer';
 import { testConnection } from './lib/firebase';
@@ -39,9 +40,13 @@ const AppContent: React.FC = () => {
           <ProductGrid />
           <Footer />
         </main>
-      ) : (
+      ) : activeView === 'admin' ? (
         <main className="flex-1">
           <AdminDashboard />
+        </main>
+      ) : (
+        <main className="flex-1">
+          <SellerDashboard />
         </main>
       )}
 

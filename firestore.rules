@@ -195,6 +195,61 @@ service cloud.firestore {
       allow update, delete: if isAdmin() && isValidId(paymentId);
     }
 
+    // Sellers validation & Collection
+    function isValidSeller(data) {
+      return data.keys().hasAll(['id', 'userId', 'storeName', 'contactEmail', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['id', 'userId', 'storeName', 'contactEmail', 'phone', 'status', 'commissionRate', 'createdAt']) &&
+             isValidId(data.id) &&
+             isValidId(data.userId) &&
+             data.storeName is string && data.storeName.size() > 0 && data.storeName.size() <= 150 &&
+             data.contactEmail is string && data.contactEmail.size() <= 200 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             data.status in ['pending', 'verified', 'suspended'] &&
+             (!('commissionRate' in data) || (data.commissionRate is number && data.commissionRate >= 0)) &&
+             data.createdAt is timestamp;
+    }
+
+    match /sellers/{sellerId} {
+      allow get, list: if true;
+      allow create: if isVerifiedEmail() && isValidId(sellerId) && isValidSeller(incoming()) && incoming().userId == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isVerifiedEmail() && isValidId(sellerId) && isValidSeller(incoming()) && (isAdmin() || (incoming().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['storeName', 'contactEmail', 'phone'])));
+      allow delete: if isAdmin();
+    }
+
+    // Coupons validation & Collection
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['code', 'discountType', 'discountValue', 'active']) &&
+             data.keys().hasOnly(['code', 'discountType', 'discountValue', 'minOrderAmount', 'expiresAt', 'active']) &&
+             data.code is string && data.code.size() > 0 && data.code.size() <= 50 &&
+             data.discountType in ['percentage', 'fixed'] &&
+             data.discountValue is number && data.discountValue > 0 &&
+             data.active is bool;
+    }
+
+    match /coupons/{couponCode} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin() && isValidCoupon(incoming());
+    }
+
+    // ReturnRequest validation & Collection
+    function isValidReturnRequest(data) {
+      return data.keys().hasAll(['id', 'orderId', 'userId', 'reason', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['id', 'orderId', 'userId', 'customerName', 'reason', 'status', 'createdAt']) &&
+             isValidId(data.id) &&
+             isValidId(data.orderId) &&
+             isValidId(data.userId) &&
+             data.reason is string && data.reason.size() > 0 && data.reason.size() <= 1000 &&
+             data.status in ['Requested', 'Approved', 'Refunded', 'Rejected'] &&
+             data.createdAt is timestamp;
+    }
+
+    match /returns/{returnId} {
+      allow get, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedEmail() && isValidId(returnId) && isValidReturnRequest(incoming()) && incoming().userId == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isVerifiedEmail() && isValidId(returnId) && isAdmin();
+      allow delete: if isAdmin();
+    }
+
     // Admins Collection
     match /admins/{adminId} {
       allow read: if isAdmin();

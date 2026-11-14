@@ -150,3 +150,34 @@ export interface AiChatMessage {
   recommendedProducts?: Product[];
   suggestedActions?: { label: string; action: string }[];
 }
+
+export interface SellerProfile {
+  id: string;
+  userId: string;
+  storeName: string;
+  contactEmail: string;
+  phone: string;
+  status: 'pending' | 'verified' | 'suspended';
+  commissionRate: number; // e.g. 10.0 (%)
+  createdAt: string;
+}
+
+export interface Coupon {
+  code: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number; // e.g. 15 for 15% or 20 for $20
+  minOrderAmount?: number;
+  expiresAt?: string;
+  active: boolean;
+}
+
+export interface ReturnRequest {
+  id: string;
+  orderId: string;
+  userId: string;
+  customerName: string;
+  reason: string;
+  status: 'Requested' | 'Approved' | 'Refunded' | 'Rejected';
+  createdAt: string;
+}
+

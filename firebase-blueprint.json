@@ -120,6 +120,50 @@
         "addedAt": { "type": "string", "format": "date-time", "description": "Timestamp when added" }
       },
       "required": ["productId", "userId", "addedAt"]
+    },
+    "seller": {
+      "title": "Seller",
+      "description": "Registered marketplace vendor profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Seller ID" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Associated user UID" },
+        "storeName": { "type": "string", "maxLength": 150, "description": "Store name" },
+        "contactEmail": { "type": "string", "format": "email", "description": "Contact email" },
+        "phone": { "type": "string", "maxLength": 40, "description": "Phone number" },
+        "status": { "type": "string", "enum": ["pending", "verified", "suspended"], "description": "Vendor verification status" },
+        "commissionRate": { "type": "number", "description": "Commission percentage" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Registration timestamp" }
+      },
+      "required": ["id", "userId", "storeName", "contactEmail", "status", "createdAt"]
+    },
+    "coupon": {
+      "title": "Coupon",
+      "description": "Promotional discount code.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 50, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Coupon code" },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed"], "description": "Discount type" },
+        "discountValue": { "type": "number", "description": "Discount value" },
+        "minOrderAmount": { "type": "number", "description": "Minimum order amount required" },
+        "active": { "type": "boolean", "description": "Active status" }
+      },
+      "required": ["code", "discountType", "discountValue", "active"]
+    },
+    "returnRequest": {
+      "title": "ReturnRequest",
+      "description": "Customer return or refund request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Return ID" },
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Order ID" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "User ID" },
+        "customerName": { "type": "string", "maxLength": 100, "description": "Customer name" },
+        "reason": { "type": "string", "maxLength": 1000, "description": "Reason for return" },
+        "status": { "type": "string", "enum": ["Requested", "Approved", "Refunded", "Rejected"], "description": "Return status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["id", "orderId", "userId", "reason", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -130,6 +174,18 @@
     "/users/{userId}/wishlist/{productId}": {
       "schema": { "$ref": "#/entities/wishlistItem" },
       "description": "User saved wishlist items."
+    },
+    "/sellers/{sellerId}": {
+      "schema": { "$ref": "#/entities/seller" },
+      "description": "Marketplace vendor accounts."
+    },
+    "/coupons/{couponCode}": {
+      "schema": { "$ref": "#/entities/coupon" },
+      "description": "Promotional coupons."
+    },
+    "/returns/{returnId}": {
+      "schema": { "$ref": "#/entities/returnRequest" },
+      "description": "Customer return and refund requests."
     },
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/product" },

@@ -23,7 +23,7 @@ interface ShopContextType {
   selectedCategory: string;
   selectedProductId: string | null;
   trackingOrderId: string | null;
-  activeView: 'store' | 'admin';
+  activeView: 'store' | 'admin' | 'seller';
   isCartOpen: boolean;
   isCheckoutOpen: boolean;
   isTrackingOpen: boolean;
@@ -31,6 +31,8 @@ interface ShopContextType {
   isProductDetailOpen: boolean;
   toasts: ToastMessage[];
   ratingAggregates: Record<string, ProductRatingAggregate>;
+  recentlyViewed: Product[];
+  addToRecentlyViewed: (product: Product) => void;
 
   // Auth Actions
   signIn: () => Promise<UserProfile | null>;
@@ -44,7 +46,7 @@ interface ShopContextType {
   setSearchQuery: (q: string) => void;
   setSelectedCategory: (cat: string) => void;
   setIsAdminMode: (admin: boolean) => void;
-  setActiveView: (view: 'store' | 'admin') => void;
+  setActiveView: (view: 'store' | 'admin' | 'seller') => void;
   openProductDetail: (productId: string) => void;
   closeProductDetail: () => void;
   openCart: () => void;
@@ -100,10 +102,18 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
-  const [activeView, setActiveView] = useState<'store' | 'admin'>('store');
+  const [activeView, setActiveView] = useState<'store' | 'admin' | 'seller'>('store');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [ratingAggregates, setRatingAggregates] = useState<Record<string, ProductRatingAggregate>>({});
+  const [recentlyViewed, setRecentlyViewed] = useState<Product[]>(() => {
+    try {
+      const saved = localStorage.getItem('shopnex_recent');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Modal / Drawer states
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
@@ -180,6 +190,21 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('Storage sync error', e);
     }
   }, [wishlist]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('shopnex_recent', JSON.stringify(recentlyViewed));
+    } catch (e) {
+      console.warn('Storage sync error', e);
+    }
+  }, [recentlyViewed]);
+
+  const addToRecentlyViewed = (product: Product) => {
+    setRecentlyViewed(prev => {
+      const filtered = prev.filter(p => p.id !== product.id);
+      return [product, ...filtered].slice(0, 10);
+    });
+  };
 
   const addToast = (title: string, message?: string, type: ToastMessage['type'] = 'success') => {
     const id = `toast-${Date.now()}-${Math.random()}`;
@@ -372,6 +397,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isProductDetailOpen,
         toasts,
         ratingAggregates,
+        recentlyViewed,
+        addToRecentlyViewed,
 
         signIn,
         signOut,
