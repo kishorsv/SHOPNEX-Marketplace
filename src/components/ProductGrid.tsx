@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Product } from '../types';
 import { ProductCard } from './ProductCard';
+import { RecentlyViewedShelf } from './RecentlyViewedShelf';
 import { fetchProducts } from '../lib/api';
 import { useShop } from '../context/ShopContext';
 import { SlidersHorizontal, RotateCcw, Search, Star, Check } from 'lucide-react';
@@ -274,6 +275,9 @@ export const ProductGrid: React.FC = () => {
           )}
         </main>
       </div>
+
+      {/* Recently Viewed Products Horizontal Shelf */}
+      <RecentlyViewedShelf />
     </div>
   );
 };
