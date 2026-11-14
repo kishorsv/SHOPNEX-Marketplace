@@ -106,13 +106,28 @@ service cloud.firestore {
              data.updatedAt is timestamp;
     }
 
-    // Users Collection
+    // WishlistItem validation
+    function isValidWishlistItem(data) {
+      return data.keys().hasAll(['productId', 'userId', 'addedAt']) &&
+             data.keys().hasOnly(['productId', 'userId', 'addedAt']) &&
+             isValidId(data.productId) &&
+             isValidId(data.userId) &&
+             data.addedAt is timestamp;
+    }
+
+    // Users Collection & User Wishlist Subcollection
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
       allow create: if isVerifiedEmail() && isValidId(userId) && isOwner(userId) && isValidUser(incoming()) && incoming().id == userId && (incoming().role == 'buyer' || isAdmin());
       allow update: if isVerifiedEmail() && isValidId(userId) && isValidUser(incoming()) && incoming().id == existing().id && (isAdmin() || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'phone', 'updatedAt']) && incoming().role == existing().role));
       allow delete: if isAdmin();
+
+      match /wishlist/{productId} {
+        allow get, list: if isValidId(userId) && isValidId(productId) && (isOwner(userId) || isAdmin());
+        allow create: if isVerifiedEmail() && isValidId(userId) && isValidId(productId) && isOwner(userId) && isValidWishlistItem(incoming()) && incoming().userId == userId && incoming().productId == productId && incoming().addedAt == request.time;
+        allow delete: if isVerifiedEmail() && isValidId(userId) && isValidId(productId) && (isOwner(userId) || isAdmin());
+      }
     }
 
     // Products Collection: Public read, Admin write

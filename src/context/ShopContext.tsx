@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { Product, CartItem, UserProfile, ProductRatingAggregate } from '../types';
 import { auth, loginWithGoogle, logoutUser, syncUserProfileToFirestore } from '../lib/firebase';
 import { subscribeToAllAggregates } from '../lib/reviews';
+import { subscribeToUserWishlist, addToFirestoreWishlist, removeFromFirestoreWishlist } from '../lib/wishlist';
 
 export interface ToastMessage {
   id: string;
@@ -153,6 +154,17 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
+  // Subscribe to user wishlist in Firestore when authenticated
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    const unsubscribe = subscribeToUserWishlist(user.id, productIds => {
+      setWishlist(productIds);
+    });
+    return () => unsubscribe();
+  }, [user]);
+
   useEffect(() => {
     try {
       localStorage.setItem('shopnex_cart', JSON.stringify(cart));
@@ -274,13 +286,30 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsCheckoutOpen(true);
   };
 
-  const toggleWishlist = (productId: string) => {
-    if (wishlist.includes(productId)) {
-      setWishlist(prev => prev.filter(id => id !== productId));
-      addToast('Removed from Saved', 'Item removed from your wishlist.', 'info');
+  const toggleWishlist = async (productId: string) => {
+    const isAlreadySaved = wishlist.includes(productId);
+    if (user) {
+      try {
+        if (isAlreadySaved) {
+          await removeFromFirestoreWishlist(user.id, productId);
+          setWishlist(prev => prev.filter(id => id !== productId));
+          addToast('Removed from Saved', 'Item removed from your wishlist.', 'info');
+        } else {
+          await addToFirestoreWishlist(user.id, productId);
+          setWishlist(prev => (prev.includes(productId) ? prev : [...prev, productId]));
+          addToast('Saved to Wishlist', 'Item added to your saved wishlist.', 'success');
+        }
+      } catch (err: any) {
+        addToast('Wishlist Error', err?.message || 'Could not update wishlist.', 'error');
+      }
     } else {
-      setWishlist(prev => [...prev, productId]);
-      addToast('Saved to Wishlist', 'Item added to your saved wishlist.', 'success');
+      if (isAlreadySaved) {
+        setWishlist(prev => prev.filter(id => id !== productId));
+        addToast('Removed from Saved', 'Item removed from your wishlist.', 'info');
+      } else {
+        setWishlist(prev => [...prev, productId]);
+        addToast('Saved to Wishlist', 'Item added to your saved wishlist.', 'success');
+      }
     }
   };
 

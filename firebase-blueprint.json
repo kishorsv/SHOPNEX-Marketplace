@@ -109,12 +109,27 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "Payment timestamp" }
       },
       "required": ["id", "orderId", "amount", "status"]
+    },
+    "wishlistItem": {
+      "title": "WishlistItem",
+      "description": "Product saved for later by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Product ID" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "User ID" },
+        "addedAt": { "type": "string", "format": "date-time", "description": "Timestamp when added" }
+      },
+      "required": ["productId", "userId", "addedAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/user" },
       "description": "User profile data and role specifications."
+    },
+    "/users/{userId}/wishlist/{productId}": {
+      "schema": { "$ref": "#/entities/wishlistItem" },
+      "description": "User saved wishlist items."
     },
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/product" },

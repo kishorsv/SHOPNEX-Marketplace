@@ -15,6 +15,7 @@ export const CustomerProfileModal: React.FC = () => {
     openTracking,
     wishlist,
     addToCart,
+    toggleWishlist,
     openProductDetail
   } = useShop();
 
@@ -117,7 +118,7 @@ export const CustomerProfileModal: React.FC = () => {
             }`}
           >
             <Heart className="w-4 h-4" />
-            <span>Saved Wishlist ({wishlistProducts.length})</span>
+            <span>My Wishlist ({wishlistProducts.length})</span>
           </button>
 
           <button
@@ -196,8 +197,9 @@ export const CustomerProfileModal: React.FC = () => {
           {activeTab === 'wishlist' && (
             <div className="space-y-3">
               {wishlistProducts.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-500">
-                  Your saved wishlist is empty.
+                <div className="py-12 text-center text-xs text-slate-500 space-y-1">
+                  <p>Your wishlist is empty.</p>
+                  <p className="text-[11px] text-slate-400">Click the heart icon on any product to save it to your Firestore wishlist.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -225,13 +227,21 @@ export const CustomerProfileModal: React.FC = () => {
                         <div className="text-xs font-extrabold text-slate-900 tabular-nums mt-0.5">
                           ${prod.price}
                         </div>
-                        <button
-                          onClick={() => addToCart(prod, 1)}
-                          className="mt-2 text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer"
-                        >
-                          <span>Move to Bag</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </button>
+                        <div className="flex items-center gap-3 mt-2">
+                          <button
+                            onClick={() => addToCart(prod, 1)}
+                            className="text-[11px] font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer"
+                          >
+                            <span>Move to Bag</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => toggleWishlist(prod.id)}
+                            className="text-[11px] font-semibold text-slate-400 hover:text-rose-600 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
